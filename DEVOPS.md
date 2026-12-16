@@ -226,7 +226,7 @@ active controls.
 | Policy/tooling tests and JavaScript syntax | Run on code updates | Run on code updates |
 | CodeQL | Run on code updates for early security feedback | Ensure current analysis/results are available before merge; native enforcement is pending |
 | Small site smoke/accessibility checks | Run when implemented | Run when implemented |
-| CodeRabbit | Manual early review if requested; automatic Draft review off | Automatic review and incremental review of code pushes |
+| CodeRabbit | Automatic review and incremental review of code pushes | Automatic review and incremental review of code pushes |
 | PR metadata | Basic title/scope feedback; prose can evolve | Completed test/risk evidence appropriate to the change; expanded enforcement is pending |
 | Expensive browser/visual coverage | Manual opt-in where useful, once implemented | Relevant coverage once implemented |
 | Production deployment | Never | Never from the PR branch; deploy validated main after merge |
@@ -234,7 +234,7 @@ active controls.
 Current implementation: CI runs for Draft and non-draft PRs on `opened`,
 `synchronize`, `reopened`, `edited`, `labeled`, `unlabeled`, and
 `ready_for_review`. CodeQL uses the default PR events `opened`, `synchronize`,
-and `reopened` for PRs into main. CodeRabbit has `drafts: false`. CI currently
+and `reopened` for PRs into main. CodeRabbit includes drafts and stacked PRs. CI currently
 reruns code work on metadata/label events; separating those consumers is planned.
 
 Implement lifecycle automation with these boundaries:
@@ -288,7 +288,7 @@ Update it together with trigger, ownership, or deployment changes.
 | [ci.yml](.github/workflows/ci.yml) | Policy, JavaScript validation, and the functional `verify` gate | PR events listed in the lifecycle section; main push; merge group; manual |
 | [codeql.yml](.github/workflows/codeql.yml) | Workflow and application security analysis | PR opened/updated/reopened into main; main push; Monday schedule; manual |
 | GitHub Pages generated workflow | Production publishing from main/root | Publishing-source updates; independent of CI today |
-| [.coderabbit.yaml](.coderabbit.yaml) and GitHub App | Contextual PR review; external integration, not another Actions workflow | Eligible non-draft PRs and code pushes; manual review |
+| [.coderabbit.yaml](.coderabbit.yaml) and GitHub App | Contextual PR review; external integration, not another Actions workflow | Eligible draft and ready PRs to any base branch, code pushes, and manual requests |
 
 ### Automated checks
 
@@ -331,8 +331,10 @@ not use `pull_request_target`. Dependabot maintains action pins weekly.
 
 ### AI review
 
-`.coderabbit.yaml` configures CodeRabbit to automatically review non-draft PRs
-and new pushes. Reviews focus on defects, security, privacy, regressions, and
+`.coderabbit.yaml` configures CodeRabbit to automatically review draft and
+ready PRs, including stacked PRs with a non-default base, and new pushes.
+Check the current head for a completed review. A skipped CodeRabbit check is
+not review evidence. Reviews focus on defects, security, privacy, regressions, and
 tests for changed behavior. AI feedback is advisory; maintainers decide how
 to resolve it. AI reviews are not configured to approve or merge changes.
 
