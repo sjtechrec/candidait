@@ -75,7 +75,7 @@ jobs:
       - name: Package and serve the site for HTTP smoke checks
         run: node scripts/checks/site-preflight.mjs "$RUNNER_TEMP/candidait-site"
       - name: Retain the validated package and manifest
-        uses: actions/upload-artifact@043fb06d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: candidait-site-${{ github.sha }}
           path: ${{ runner.temp }}/candidait-site
