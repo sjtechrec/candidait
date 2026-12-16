@@ -52,7 +52,7 @@ new responsibility.
 | Application security — `CodeQL (javascript-typescript)` | JavaScript/TypeScript | Uploaded scan findings | Current: analyzes application security, not PR prose or workflow YAML. |
 | Security result assessment — `Code scanning results / CodeQL` | Uploaded scan results and the PR diff | New-alert assessment | Current: consumes findings; does not run a third scan. Native findings-based merge protection is a planned change. |
 | Contextual review — CodeRabbit | Changed code, related files, CI findings, and PR intent | Commit-linked review comments/status | Current: advisory. Owns contextual bugs, regressions, and missing-test observations; does not own deterministic metadata conventions or intentionally duplicate CI findings. |
-| Website behavior — future `site` job | Served site, routes, assets, and user interactions | Browser smoke tests, local-link checks, focused accessibility results, failure traces/screenshots | Planned: no automated site job exists yet. Add to the functional gate only after reliable pass/fail canaries. |
+| Website packaging and HTTP smoke — `CI / site-preflight` | Checked-out revision and explicit site file allowlist | Revision and payload digest, served routes, quoted HTML/CSS asset and link references, and 404 behavior | Advisory. A failing job leaves no uploaded package. Browser behavior and accessibility checks are planned. |
 | Delivery — GitHub Pages | Current: main/root. Target: validated artifact and source SHA | Deployment record; target includes live SHA smoke result | Current: independent branch publishing. Tested-artifact deployment and live revision verification are planned. PR checks never own production credentials. |
 | Operational health — future scheduled audit | Desired/live settings, external links, background runs | Actionable drift/failure report | Planned: read-only scheduled checks, separate from PR validation. A local settings checker already exists. |
 
@@ -61,6 +61,27 @@ site tests belongs in the website lane. Adding a second scanner or reviewer
 requires a documented coverage gap, not merely a new badge. On activation of
 new lanes, update this table, their failure behavior, and required-check rules
 in the same rollout. Planned rows are not evidence that those protections exist.
+
+### Site preflight
+
+`CI / site-preflight` runs on the existing CI events with read-only repository
+permissions. It copies the explicitly listed public site files, checks the
+served package on loopback, and retains successful packages for seven days as
+GitHub Actions artifacts. There is no hosting step or deployment permission.
+The existing `verify` gate still aggregates `policy` and `javascript`.
+
+From the website checkout, run
+`node scripts/checks/site-preflight.mjs <new-output-directory>`. Use a new
+directory under an existing output parent. If a new public page or asset is
+needed, add its path to the allowlist in the same PR. The manifest records the
+actual Git checkout SHA, whether the packaged source files match that commit,
+and the SHA-256 digest of the sorted JSON list of `[path, file SHA-256]` pairs.
+The manifest is excluded from the payload digest. CI requires source files to
+match the checkout. Local working edits are identifiable in the manifest.
+
+PR runs normally check GitHub's temporary merge revision. The final squash
+commit on `main` gets its own preflight run and package. Current production
+still publishes from `main` through GitHub Pages independently of this job.
 
 ## Pull Request Naming Conventions
 
