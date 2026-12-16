@@ -53,7 +53,7 @@ new responsibility.
 | Security result assessment — `Code scanning results / CodeQL` | Uploaded scan results and the PR diff | New-alert assessment | Current: consumes findings; does not run a third scan. Native findings-based merge protection is a planned change. |
 | Contextual review — CodeRabbit | Changed code, related files, CI findings, and PR intent | Commit-linked review comments/status | Current: advisory. Owns contextual bugs, regressions, and missing-test observations; does not own deterministic metadata conventions or intentionally duplicate CI findings. |
 | Website packaging and HTTP smoke — `CI / site-preflight` | Checked-out revision and explicit site file allowlist | Revision and payload digest, served routes, quoted HTML/CSS asset and link references, and 404 behavior | Advisory. A failing job leaves no uploaded package. Browser behavior and accessibility checks are planned. |
-| Delivery — GitHub Pages | Current: main/root. Target: validated artifact and source SHA | Deployment record; target includes live SHA smoke result | Current: independent branch publishing. Tested-artifact deployment and live revision verification are planned. PR checks never own production credentials. |
+| Delivery — GitHub Pages | Current: main/root. Manual workflow: approved main revision and validated artifact | Deployment record, payload digest, live revision and smoke result | Branch publishing remains active until Owner-approved cutover. The manual workflow requires the protected Pages environment before production deployment. |
 | Operational health — future scheduled audit | Desired/live settings, external links, background runs | Actionable drift/failure report | Planned: read-only scheduled checks, separate from PR validation. A local settings checker already exists. |
 
 Adding actionlint/YAML contracts belongs in policy/tooling validation. Adding
@@ -82,6 +82,51 @@ match the checkout. Local working edits are identifiable in the manifest.
 PR runs normally check GitHub's temporary merge revision. The final squash
 commit on `main` gets its own preflight run and package. Current production
 still publishes from `main` through GitHub Pages independently of this job.
+
+### Local staging and Pages release
+
+Use the artifact from successful push CI for the current `main` commit to
+review a release in local staging. Record the CI run ID, full source SHA and
+SHA-256 payload digest alongside the review evidence. Revisit staging if
+`main` advances. PR previews can inform product review, and the squash commit
+must have its own package and approval.
+
+Dispatch [Release website to GitHub Pages](.github/workflows/release-pages.yml)
+on `main` with the recorded run ID, revision and digest. With `publish` left
+unchecked, the run validates CI provenance and the downloaded contents, serves
+the package over loopback for smoke checks, and retains the verified files in
+Pages artifact format for 30 days. It does not start a deployment or request
+environment approval. Start a fresh dispatch for each attempt.
+
+Before separately approved cutover, preserve the known-good release and confirm
+the custom domain and DNS. Set **Settings → Pages → Build and deployment →
+Source** to **GitHub Actions** only when authorized. Configure `github-pages`
+to allow deployments from the `main` branch only, require `@sjtechrec` as its
+sole reviewer, and disable administrator bypass. Preserve the protected `main`
+PR and `verify` requirements. If the Owner is the only available operator, keep
+self-approval available or arrange a separate authorized dispatcher before
+enabling GitHub's prevent-self-review option. Review the settings again before
+the first release. Legacy branch publishing still makes a `main` merge a
+production action until the source is changed.
+
+After cutover, check `publish` only for an approved candidate. The workflow
+checks the live publishing and protection settings, then requests Owner approval
+through `github-pages`. Review the exact SHA and digest in the run summary
+before approving. The deployment job checks the protection settings and the
+Owner's approval record again before publishing. It publishes the same static
+files selected in staging, repackaged in Pages format without rebuilding the
+site. A separate job checks the revision, digest and critical routes on
+`https://www.candidait.com`. A failed live check requires investigation even
+after Pages reports successful deployment.
+
+For rollback, open a revert PR against `main` for the affected release. Compare
+the resulting site payload with the last known-good artifact and review any
+intentional differences, such as unrelated fixes already merged. After the
+revert's own protected merge and successful `main` CI, repeat local staging,
+Owner approval and live verification. The reverted state will have a new source
+SHA and may have a different payload digest if it includes other changes. The
+workflow has no historical redeploy bypass. Retain the prior artifact and its
+digest long enough to verify recovery.
 
 ## Pull Request Naming Conventions
 
@@ -288,6 +333,7 @@ Update it together with trigger, ownership, or deployment changes.
 | [ci.yml](.github/workflows/ci.yml) | Policy, JavaScript validation, and the functional `verify` gate | PR events listed in the lifecycle section; main push; merge group; manual |
 | [codeql.yml](.github/workflows/codeql.yml) | Workflow and application security analysis | PR opened/updated/reopened into main; main push; Monday schedule; manual |
 | GitHub Pages generated workflow | Production publishing from main/root | Publishing-source updates; independent of CI today |
+| [release-pages.yml](.github/workflows/release-pages.yml) | Verify and repackage an exact main CI artifact, with optional protected release and live smoke | Manual dispatch on main. A dry run needs no deployment; production requires the separate Pages settings cutover and Owner review. |
 | [.coderabbit.yaml](.coderabbit.yaml) and GitHub App | Contextual PR review; external integration, not another Actions workflow | Eligible non-draft PRs and code pushes; manual review |
 
 ### Automated checks
