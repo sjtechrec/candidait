@@ -29,7 +29,7 @@ const pages = [
   'sign-in/index.html',
 ];
 
-const siteFiles = [
+export const siteFiles = [
   '.nojekyll',
   'CNAME',
   'LICENSE',
@@ -43,7 +43,7 @@ const siteFiles = [
   'assets/site.js',
 ].sort();
 
-const manifestName = 'release-manifest.json';
+export const manifestName = 'release-manifest.json';
 const contentTypes = new Map([
   ['.css', 'text/css'],
   ['.html', 'text/html'],
@@ -57,7 +57,7 @@ function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8' }).trim();
 }
 
-function sha256(bytes) {
+export function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
@@ -117,7 +117,7 @@ function checkReferences(origin, routes, pathname, contents) {
   }
 }
 
-async function smokeSite(output) {
+export async function smokeSite(output) {
   const files = [...siteFiles, manifestName];
   const routes = new Map(files.flatMap((file) => [[publicRoute(file), file], [`/${file}`, file]]));
   const server = createServer(async (request, response) => {
@@ -162,7 +162,9 @@ async function main() {
   console.log(`Site preflight passed for ${manifest.fileCount} files. ${JSON.stringify(manifest)}`);
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+if (import.meta.main) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}
